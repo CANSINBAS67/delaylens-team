@@ -1,14 +1,14 @@
-# One-click Render blueprint — deploys DelayLens Team with persistent storage.
+# Render blueprint — free tier (testing).
+# NOTE: free instances sleep after idle and have an ephemeral filesystem:
+# accounts/projects/uploads reset on each sleep or deploy. For persistent
+# team use, switch plan to "starter" and re-add the disk block:
+#   disk: {name: delaylens-data, mountPath: /app/data, sizeGB: 1}
 services:
   - type: web
     name: delaylens-team
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /
     envVars:
       - key: DELAYLENS_SECURE_COOKIES
         value: "1"
-    disk:
-      name: delaylens-data
-      mountPath: /app/data
-      sizeGB: 1
