@@ -1,0 +1,14 @@
+# One-click Render blueprint — deploys DelayLens Team with persistent storage.
+services:
+  - type: web
+    name: delaylens-team
+    runtime: docker
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: DELAYLENS_SECURE_COOKIES
+        value: "1"
+    disk:
+      name: delaylens-data
+      mountPath: /app/data
+      sizeGB: 1

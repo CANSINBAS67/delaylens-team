@@ -1,0 +1,12 @@
+services:
+  delaylens:
+    build: .
+    ports:
+      - "8990:8990"
+    volumes:
+      - ./data:/app/data
+      # optional: mount a network drive with project docs for "Server folder" imports
+      # - /mnt/projectdocs:/projectdocs:ro
+    environment:
+      - DELAYLENS_SECURE_COOKIES=1   # set to 0 only if serving over plain http (testing)
+    restart: unless-stopped
