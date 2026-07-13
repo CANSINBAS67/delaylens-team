@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DelayLens Team — Delay Analysis Chronology Kit</title>
+<style>
+:root{
+  --ivory:#FAF9F6; --paper:#FFFFFF; --ink:#22303C; --muted:#71808E;
+  --navy:#1E3A5F; --navy-2:#2C5282; --gold:#B8935A; --line:#E6E2D8;
+  --ok:#2F7D5B; --warn:#B7791F; --bad:#B4453A;
+  --shadow:0 1px 3px rgba(30,58,95,.07),0 6px 24px rgba(30,58,95,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--ivory);color:var(--ink)}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:.2px}
+a{color:var(--navy-2)}
+button{font:inherit;cursor:pointer;border:none;background:none}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--paper);
+  border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(30,58,95,.25);border-color:var(--navy-2)}
+label{font-size:12.5px;color:var(--muted);display:block;margin:14px 0 5px;text-transform:uppercase;letter-spacing:.6px}
+
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;background:var(--navy);color:#EDF1F7;padding:26px 18px;display:flex;flex-direction:column;position:fixed;top:0;bottom:0}
+.logo{font-family:Georgia,serif;font-size:22px;letter-spacing:.5px}
+.logo em{color:var(--gold);font-style:normal}
+.logo-sub{font-size:10.5px;color:#93A5BC;letter-spacing:1.6px;text-transform:uppercase;margin:4px 0 34px}
+.nav button{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border-radius:8px;color:#C6D2E1;font-size:14px;text-align:left;margin-bottom:4px}
+.nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav button.active{background:rgba(255,255,255,.12);color:#fff}
+.sidebar .foot{margin-top:auto;font-size:11px;color:#7E90A8;line-height:1.5}
+
+.main{flex:1;margin-left:230px;padding:38px 48px;max-width:1240px}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:8px}
+.crumbs a{cursor:pointer;text-decoration:none}
+.page-title{font-size:27px;color:var(--navy);margin-bottom:4px}
+.page-sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:22px 24px;margin-bottom:20px}
+.card h3{color:var(--navy);font-size:17px;margin-bottom:14px}
+.grid{display:grid;gap:18px}
+.grid.cols-3{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:8px;font-size:14px;font-weight:600;transition:.15s}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-primary:hover{background:var(--navy-2)}
+.btn-ghost{border:1px solid var(--line);color:var(--navy);background:var(--paper)}
+.btn-ghost:hover{border-color:var(--navy-2)}
+.btn-danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{padding:5px 11px;font-size:12.5px}
+
+.chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11.5px;font-weight:600;letter-spacing:.3px}
+.chip.parsed,.chip.completed{background:#E7F2EC;color:var(--ok)}
+.chip.running,.chip.queued{background:#EAF0F8;color:var(--navy-2)}
+.chip.error,.chip.failed,.chip.unsupported{background:#F9E9E7;color:var(--bad)}
+.chip.empty{background:#FBF3E4;color:var(--warn)}
+.chip.high{background:#F9E9E7;color:var(--bad)}
+.chip.medium{background:#FBF3E4;color:var(--warn)}
+.chip.low{background:#EFF1F4;color:var(--muted)}
+
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:24px}
+.tabs button{padding:10px 20px;font-size:14.5px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px}
+.tabs button.active{color:var(--navy);border-color:var(--gold);font-weight:600}
+
+.drop{border:2px dashed var(--line);border-radius:12px;padding:36px;text-align:center;color:var(--muted);background:var(--paper);transition:.2s;cursor:pointer}
+.drop.drag{border-color:var(--gold);background:#FDFBF5}
+.drop .big{font-size:15px;color:var(--ink);margin-bottom:4px}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#F4F2EC;color:var(--navy);text-align:left;padding:9px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--line);position:sticky;top:0}
+td{padding:10px 12px;border-bottom:1px solid #F0EDE5;vertical-align:top}
+tr:hover td{background:#FCFBF7}
+tr.excluded td{opacity:.42}
+.evt-date{white-space:nowrap;font-weight:600;color:var(--navy)}
+.evt-src{font-size:11.5px;color:var(--muted)}
+.scroll-table{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+
+.progress{height:8px;background:#EDEAE1;border-radius:6px;overflow:hidden;margin:10px 0}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--navy),var(--navy-2));transition:width .5s;border-radius:6px}
+
+.modal-bg{position:fixed;inset:0;background:rgba(30,45,60,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:60px 20px}
+.modal-bg.show{display:flex}
+.modal{background:var(--paper);border-radius:14px;max-width:640px;width:100%;padding:30px 34px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:85vh;overflow:auto}
+.modal h2{color:var(--navy);font-size:21px;margin-bottom:6px}
+.modal .sub{color:var(--muted);font-size:13px;margin-bottom:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+
+.toast{position:fixed;bottom:26px;right:26px;background:var(--ink);color:#fff;padding:12px 20px;border-radius:10px;font-size:13.5px;opacity:0;transform:translateY(8px);transition:.3s;z-index:99;max-width:420px}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:var(--bad)}
+
+.empty-state{text-align:center;padding:56px 20px;color:var(--muted)}
+.empty-state .serif{font-size:19px;color:var(--ink);margin-bottom:6px}
+.kv{font-size:12.5px;color:var(--muted)}
+.flex{display:flex;align-items:center;gap:10px}
+.flex.between{justify-content:space-between}
+.mt{margin-top:16px}.mb{margin-bottom:16px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.filters select,.filters input{width:auto;min-width:150px;padding:7px 10px;font-size:13px}
+.stat{font-family:Georgia,serif;font-size:30px;color:var(--navy)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+textarea.edit-inline{min-height:70px}
+.icon{width:17px;text-align:center;opacity:.85}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo">Delay<em>Lens</em></div>
+    <div class="logo-sub">Forensic Delay Analysis Kit</div>
+    <nav class="nav">
+      <button id="nav-projects" class="active" onclick="showProjects()"><span class="icon">▦</span> Projects</button>
+      <button id="nav-settings" onclick="openSettings()"><span class="icon">⚙</span> Settings</button>
+    </nav>
+    <div class="foot"><div id="user-box" style="margin-bottom:14px"></div>Preliminary chronology outputs are analyst-support material and subject to expert review.<br><br>Team Edition v1.0</div>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-bg" id="settings-modal">
+  <div class="modal">
+    <h2>Settings</h2>
+    <div class="sub">Your personal API keys — each team member stores their own. Keys never leave the server database.</div><div class="hint" id="invite-box" style="display:none"></div>
+    <label>Anthropic (Claude) API key</label>
+    <input id="set-anthropic" placeholder="sk-ant-…" autocomplete="off">
+    <div class="hint" id="claude-status"></div>
+    <label>Google (Gemini) API key</label>
+    <input id="set-gemini" placeholder="AIza…" autocomplete="off">
+    <div class="hint" id="gemini-status"></div>
+    <div class="row2">
+      <div><label>Claude model</label><input id="set-claude-model"></div>
+      <div><label>Gemini model</label><input id="set-gemini-model"></div>
+    </div>
+    <div class="row2">
+      <div><label>Default provider</label>
+        <select id="set-provider"><option value="claude">Claude</option><option value="gemini">Gemini</option><option value="demo">Demo (no key)</option></select></div>
+      <div><label>Chunk size (chars)</label><input id="set-chunk" type="number" min="3000" step="1000"></div>
+    </div>
+    <div class="flex mt" style="gap:8px">
+      <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+      <button class="btn btn-ghost btn-sm" onclick="testProvider('claude')">Test Claude</button>
+      <button class="btn btn-ghost btn-sm" onclick="testProvider('gemini')">Test Gemini</button>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="closeSettings()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = async (url, opts={}) => {
+  const r = await fetch(url, {headers:{'Content-Type':'application/json'},...opts});
+  if(r.status===401 && !url.startsWith('/api/auth')){ showLogin(); throw new Error('Please sign in'); }
+  if(!r.ok){ let d; try{d=await r.json()}catch(e){d={}}; throw new Error(d.detail||d.error||('HTTP '+r.status)); }
+  return r.headers.get('content-type')?.includes('json') ? r.json() : r;
+};
+const esc = s => (s??'').toString().replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastTimer;
+function toast(msg, err=false){
+  const t=$('#toast'); t.textContent=msg; t.className='toast show'+(err?' err':'');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className='toast',4200);
+}
+
+let state = { project:null, tab:'documents', pollTimer:null, eventTypes:[], events:[], filters:{} };
+
+/* ---------------- Projects list ---------------- */
+async function showProjects(){
+  clearInterval(state.pollTimer); state.project=null;
+  $('#nav-projects').classList.add('active');
+  const ps = await api('/api/projects');
+  let cards = ps.map(p=>`
+    <div class="card" style="cursor:pointer" onclick="openProject('${p.id}')">
+      <div class="flex between">
+        <h3 class="serif">${esc(p.name)}</h3>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteProject('${p.id}',this)">Delete</button>
+      </div>
+      <div class="kv">${esc(p.description)||'&nbsp;'}</div>
+      <div class="flex mt" style="gap:26px">
+        <div><div class="stat">${p.doc_count}</div><div class="kv">documents</div></div>
+        <div><div class="stat">${p.event_count}</div><div class="kv">events</div></div>
+      </div>
+    </div>`).join('');
+  $('#main').innerHTML = `
+    <div class="page-title serif">Projects</div>
+    <div class="page-sub">Each project holds a document set and its delay-event chronologies.</div>
+    <div class="card">
+      <h3>New project</h3>
+      <div class="row2">
+        <div><label>Project name</label><input id="np-name" placeholder="e.g. Six Flags Qiddiya — MEP Delay Study"></div>
+        <div><label>Description (optional)</label><input id="np-desc" placeholder="Contract, parties, scope…"></div>
+      </div>
+      <div class="mt"><button class="btn btn-primary" onclick="createProject()">Create project</button></div>
+    </div>
+    ${ps.length ? `<div class="grid cols-3">${cards}</div>`
+      : `<div class="empty-state"><div class="serif">No projects yet</div>Create your first delay study above.</div>`}`;
+}
+async function createProject(){
+  const name=$('#np-name').value.trim();
+  if(!name) return toast('Enter a project name', true);
+  const r = await api('/api/projects',{method:'POST',body:JSON.stringify({name,description:$('#np-desc').value})});
+  openProject(r.id);
+}
+async function deleteProject(id,btn){
+  if(!confirm('Delete this project, its documents and chronology?')) return;
+  await api('/api/projects/'+id,{method:'DELETE'}); showProjects();
+}
+
+/* ---------------- Project view ---------------- */
+async function openProject(id, tab){
+  clearInterval(state.pollTimer);
+  const d = await api('/api/projects/'+id);
+  state.project = d; state.tab = tab || state.tab || 'documents';
+  if(!state.eventTypes.length) state.eventTypes = await api('/api/event_types');
+  const p = d.project;
+  $('#main').innerHTML = `
+    <div class="crumbs"><a onclick="showProjects()">Projects</a> / ${esc(p.name)}</div>
+    <div class="page-title serif">${esc(p.name)}</div>
+    <div class="page-sub">${esc(p.description)||''}</div>
+    <div class="tabs">
+      <button class="${state.tab==='documents'?'active':''}" onclick="openProject('${p.id}','documents')">Documents (${d.documents.length})</button>
+      <button class="${state.tab==='analysis'?'active':''}" onclick="openProject('${p.id}','analysis')">Run Analysis</button>
+      <button class="${state.tab==='chronology'?'active':''}" onclick="openProject('${p.id}','chronology')">Chronology</button>
+    </div>
+    <div id="tab-body"></div>`;
+  if(state.tab==='documents') renderDocuments();
+  else if(state.tab==='analysis') renderAnalysis();
+  else renderChronology();
+}
+
+/* ---- Documents tab ---- */
+function renderDocuments(){
+  const d = state.project;
+  const rows = d.documents.map(doc=>`
+    <tr>
+      <td>${esc(doc.filename)}<div class="evt-src">${esc(doc.error)||''}</div></td>
+      <td>${esc(doc.filetype)}</td>
+      <td><span class="chip ${doc.status}">${doc.status}</span></td>
+      <td>${doc.char_count.toLocaleString()} chars${doc.pages?` · ${doc.pages} pp`:''}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteDoc('${doc.id}')">Remove</button></td>
+    </tr>`).join('');
+  $('#tab-body').innerHTML = `
+    <div class="drop" id="drop" onclick="$('#file-in').click()">
+      <div class="big">Drop project documentation here, or click to browse</div>
+      PDF · Word (.docx) · Excel (.xlsx) · Emails (.eml / .msg) · Text / CSV<br>
+      <span class="hint">Scanned PDFs should be OCR'd first for best capture.</span>
+      <input type="file" id="file-in" multiple hidden>
+    </div>
+    <div id="upload-status" class="hint"></div>
+    <div class="card mt">
+      <h3>Import from a document location</h3>
+      <div class="tabs" style="margin-bottom:16px">
+        <button class="active" onclick="showSrc(this,'src-sp')">SharePoint / OneDrive</button>
+        <button onclick="showSrc(this,'src-s3')">AWS S3</button>
+        <button onclick="showSrc(this,'src-url')">File URLs</button>
+        <button onclick="showSrc(this,'src-folder')">Server folder</button>
+      </div>
+      <div id="src-sp">
+        <label>Share link (file or folder)</label>
+        <input id="sp-url" placeholder="https://yourcompany.sharepoint.com/:f:/s/Project/…">
+        <label>Microsoft Graph access token (needed for folders / restricted links)</label>
+        <input id="sp-token" placeholder="optional — paste token from Graph Explorer (developer.microsoft.com/graph/graph-explorer)">
+        <div class="hint">Anonymous "anyone with the link" single-file links usually work without a token.</div>
+        <div class="mt"><button class="btn btn-primary btn-sm" onclick="importSrc('sharepoint',{share_url:$('#sp-url').value,access_token:$('#sp-token').value})">Import from SharePoint</button></div>
+      </div>
+      <div id="src-s3" style="display:none">
+        <div class="row2">
+          <div><label>Access key ID</label><input id="s3-ak" autocomplete="off"></div>
+          <div><label>Secret access key</label><input id="s3-sk" type="password" autocomplete="off"></div>
+        </div>
+        <div class="row2">
+          <div><label>Bucket</label><input id="s3-bucket" placeholder="my-project-docs"></div>
+          <div><label>Region</label><input id="s3-region" value="us-east-1"></div>
+        </div>
+        <label>Prefix / folder (optional)</label><input id="s3-prefix" placeholder="claims/six-flags/">
+        <div class="hint">Credentials are used once for the import and are not stored.</div>
+        <div class="mt"><button class="btn btn-primary btn-sm" onclick="importSrc('s3',{access_key:$('#s3-ak').value,secret_key:$('#s3-sk').value,bucket:$('#s3-bucket').value,region:$('#s3-region').value,prefix:$('#s3-prefix').value})">Import from S3</button></div>
+      </div>
+      <div id="src-url" style="display:none">
+        <label>Direct file URLs — one per line</label>
+        <textarea id="url-list" rows="4" placeholder="https://…/letter-001.pdf&#10;https://…/notice-EOT-2.docx"></textarea>
+        <div class="mt"><button class="btn btn-primary btn-sm" onclick="importSrc('urls',{urls:$('#url-list').value.split('\n')})">Fetch files</button></div>
+      </div>
+      <div id="src-folder" style="display:none">
+        <label>Folder path on the server (admin only)</label>
+        <input id="folder-path" placeholder="/mnt/projectdocs/six-flags  or  D:\\Projects\\Qiddiya\\Correspondence">
+        <div class="hint">Use when the server has a mapped network drive or mounted volume containing the record set.</div>
+        <div class="mt"><button class="btn btn-primary btn-sm" onclick="importSrc('folder',{path:$('#folder-path').value})">Import folder</button></div>
+      </div>
+      <div id="import-status" class="hint mt"></div>
+    </div>
+    <div class="scroll-table mt">${d.documents.length?`
+      <table><thead><tr><th>File</th><th>Type</th><th>Status</th><th>Extracted</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table>`
+      :'<div class="empty-state"><div class="serif">No documents uploaded</div>Letters, notices, emails, WIRs, minutes, programme narratives…</div>'}</div>`;
+  const drop=$('#drop'), fin=$('#file-in');
+  ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag')}));
+  ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag')}));
+  drop.addEventListener('drop',ev=>uploadFiles(ev.dataTransfer.files));
+  fin.addEventListener('change',()=>uploadFiles(fin.files));
+}
+async function uploadFiles(files){
+  if(!files.length) return;
+  const fd = new FormData();
+  [...files].forEach(f=>fd.append('files',f));
+  $('#upload-status').textContent = `Uploading & parsing ${files.length} file(s)…`;
+  try{
+    const r = await fetch(`/api/projects/${state.project.project.id}/documents`,{method:'POST',body:fd});
+    if(!r.ok) throw new Error('Upload failed');
+    const res = await r.json();
+    const bad = res.filter(x=>x.status!=='parsed').length;
+    toast(`${res.length-bad} parsed successfully${bad?`, ${bad} with issues`:''}`);
+    openProject(state.project.project.id,'documents');
+  }catch(e){ toast(e.message,true); }
+}
+async function deleteDoc(id){
+  await api('/api/documents/'+id,{method:'DELETE'});
+  openProject(state.project.project.id,'documents');
+}
+
+/* ---- Analysis tab ---- */
+function renderAnalysis(){
+  const d = state.project;
+  const running = d.analyses.find(a=>a.status==='running'||a.status==='queued');
+  const hist = d.analyses.map(a=>`
+    <tr>
+      <td class="evt-date">${new Date(a.created_at*1000).toLocaleString()}</td>
+      <td>${esc(a.topic)}</td>
+      <td>${esc(a.provider)} · ${esc(a.model)}</td>
+      <td><span class="chip ${a.status}">${a.status}</span><div class="evt-src">${esc(a.message)}</div></td>
+      <td>${a.status==='completed'?`<button class="btn btn-ghost btn-sm" onclick="openProject('${d.project.id}','chronology')">View</button>`:''}</td>
+    </tr>`).join('');
+  $('#tab-body').innerHTML = `
+    <div class="card">
+      <h3>Run a delay-event extraction</h3>
+      <label>Analysis topic — what delay matter should the chronology focus on?</label>
+      <textarea id="an-topic" rows="3" placeholder="e.g. Delays to MEP works arising from late civil/blockwork completion, late access to buildings, and pending specialist drawings (TF1, VF1, VC1, TR2, DR3)"></textarea>
+      <div class="row2">
+        <div><label>AI provider</label>
+          <select id="an-provider">
+            <option value="claude">Claude (Anthropic)</option>
+            <option value="gemini">Gemini (Google)</option>
+            <option value="demo">Demo mode — no API key</option>
+          </select></div>
+        <div><label>Model override (optional)</label><input id="an-model" placeholder="use default from Settings"></div>
+      </div>
+      <div class="hint">The engine reviews every parsed document as a forensic delay analyst, extracts dated
+        delay-relevant events with source references, then de-duplicates them into a chronology.</div>
+      <div class="mt flex" style="gap:10px">
+        <button class="btn btn-primary" id="run-btn" onclick="runAnalysis()" ${running?'disabled':''}>${running?'Analysis in progress…':'Start analysis'}</button>
+        <span class="kv">${state.project.documents.filter(x=>x.status==='parsed').length} parsed documents ready</span>
+      </div>
+      <div id="run-progress"></div>
+    </div>
+    <div class="card"><h3>Previous runs</h3>
+      ${d.analyses.length?`<table><thead><tr><th>Started</th><th>Topic</th><th>Engine</th><th>Status</th><th></th></tr></thead><tbody>${hist}</tbody></table>`:'<div class="kv">No analyses yet.</div>'}
+    </div>`;
+  api('/api/settings').then(s=>{ $('#an-provider').value = s.default_provider; });
+  if(running) pollAnalysis(running.id);
+}
+async function runAnalysis(){
+  const topic=$('#an-topic').value.trim();
+  if(!topic) return toast('Describe the analysis topic first', true);
+  try{
+    const r = await api(`/api/projects/${state.project.project.id}/analyze`,{method:'POST',
+      body:JSON.stringify({topic, provider:$('#an-provider').value, model:$('#an-model').value.trim()})});
+    $('#run-btn').disabled = true; $('#run-btn').textContent='Analysis in progress…';
+    toast('Analysis started');
+    pollAnalysis(r.analysis_id);
+  }catch(e){ toast(e.message,true); }
+}
+function pollAnalysis(aid){
+  clearInterval(state.pollTimer);
+  state.pollTimer = setInterval(async ()=>{
+    try{
+      const a = await api('/api/analyses/'+aid);
+      const pct = Math.round((a.progress||0)*100);
+      const el = $('#run-progress');
+      if(el) el.innerHTML = `<div class="progress"><div style="width:${pct}%"></div></div>
+        <div class="kv">${esc(a.message)} — ${a.docs_done}/${a.docs_total} documents</div>`;
+      if(a.status==='completed'||a.status==='failed'){
+        clearInterval(state.pollTimer);
+        toast(a.status==='completed'?a.message:('Analysis failed: '+a.message), a.status==='failed');
+        openProject(state.project.project.id, a.status==='completed'?'chronology':'analysis');
+      }
+    }catch(e){ clearInterval(state.pollTimer); }
+  }, 2500);
+}
+
+/* ---- Chronology tab ---- */
+async function renderChronology(){
+  const d = state.project;
+  const completed = d.analyses.filter(a=>a.status==='completed');
+  const sel = state.filters.analysis ?? (completed[0]?.id || '');
+  state.filters.analysis = sel;
+  state.events = await api(`/api/projects/${d.project.id}/events?analysis_id=${sel}`);
+  const types = [...new Set(state.events.map(e=>e.event_type))].sort();
+  $('#tab-body').innerHTML = `
+    <div class="filters">
+      <select id="f-analysis" onchange="state.filters.analysis=this.value;renderChronology()">
+        ${completed.map(a=>`<option value="${a.id}" ${a.id===sel?'selected':''}>${new Date(a.created_at*1000).toLocaleDateString()} — ${esc(a.topic.slice(0,60))}</option>`).join('')}
+        <option value="" ${sel===''?'selected':''}>All runs</option>
+      </select>
+      <select id="f-type" onchange="drawEvents()"><option value="">All types</option>${types.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+      <select id="f-rel" onchange="drawEvents()"><option value="">All relevance</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+      <input id="f-search" placeholder="Search text…" oninput="drawEvents()">
+      <span style="flex:1"></span>
+      <button class="btn btn-ghost btn-sm" onclick="exportFile('xlsx')">⬇ Excel register</button>
+      <button class="btn btn-primary btn-sm" onclick="exportFile('docx')">⬇ Word chronology</button>
+    </div>
+    <div class="scroll-table" id="evt-table"></div>
+    <div class="hint mt">Tick/untick to include events in exports. Click a description to edit it. All edits are saved instantly.</div>`;
+  drawEvents();
+}
+function drawEvents(){
+  const ft=$('#f-type')?.value||'', fr=$('#f-rel')?.value||'', fs=($('#f-search')?.value||'').toLowerCase();
+  const evs = state.events.filter(e=>
+    (!ft||e.event_type===ft)&&(!fr||e.relevance===fr)&&
+    (!fs||(e.title+e.description+e.source_ref+(e.source_file||'')).toLowerCase().includes(fs)));
+  if(!evs.length){ $('#evt-table').innerHTML='<div class="empty-state"><div class="serif">No events</div>Run an analysis, or adjust filters.</div>'; return; }
+  $('#evt-table').innerHTML = `
+    <table><thead><tr><th></th><th>Date</th><th>Event</th><th>Type</th><th>Source</th><th>Rel.</th><th></th></tr></thead>
+    <tbody>${evs.map(e=>`
+      <tr class="${e.included?'':'excluded'}" id="row-${e.id}">
+        <td><input type="checkbox" ${e.included?'checked':''} onchange="patchEvent('${e.id}',{included:this.checked?1:0});document.getElementById('row-${e.id}').classList.toggle('excluded',!this.checked)"></td>
+        <td class="evt-date">${esc(fmtDate(e.event_date,e.date_precision))}</td>
+        <td style="max-width:430px">
+          <div contenteditable="true" onblur="patchEvent('${e.id}',{description:this.innerText.trim()})"
+               style="outline:none">${esc(e.description||e.title)}</div>
+          ${e.quote?`<div class="evt-src">“${esc(e.quote)}”</div>`:''}
+        </td>
+        <td>
+          <select style="padding:4px 6px;font-size:12px;width:auto" onchange="patchEvent('${e.id}',{event_type:this.value})">
+            ${state.eventTypes.map(t=>`<option ${t===e.event_type?'selected':''}>${esc(t)}</option>`).join('')}
+          </select>
+        </td>
+        <td class="evt-src" style="max-width:200px">${esc(e.source_file||'')}<br>${esc(e.source_ref||'')}</td>
+        <td><span class="chip ${e.relevance}">${e.relevance}</span></td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteEvent('${e.id}')">✕</button></td>
+      </tr>`).join('')}</tbody></table>`;
+}
+function fmtDate(iso,prec){
+  const d = new Date(iso+'T00:00:00'); if(isNaN(d)) return iso;
+  if(prec==='year') return d.getFullYear();
+  const opts = prec==='month'?{year:'numeric',month:'long'}:{year:'numeric',month:'short',day:'2-digit'};
+  return d.toLocaleDateString('en-GB',opts);
+}
+async function patchEvent(id,body){ try{ await api('/api/events/'+id,{method:'PATCH',body:JSON.stringify(body)}); }catch(e){toast(e.message,true);} }
+async function deleteEvent(id){
+  if(!confirm('Delete this event?')) return;
+  await api('/api/events/'+id,{method:'DELETE'});
+  state.events = state.events.filter(e=>e.id!==id); drawEvents();
+}
+function exportFile(fmt){
+  const aid = state.filters.analysis||'';
+  window.location = `/api/projects/${state.project.project.id}/export/${fmt}?analysis_id=${aid}`;
+}
+
+/* ---------------- Settings ---------------- */
+async function openSettings(){
+  const s = await api('/api/settings');
+  $('#set-anthropic').value = s.anthropic_api_key;
+  $('#set-gemini').value = s.gemini_api_key;
+  $('#set-claude-model').value = s.claude_model;
+  $('#set-gemini-model').value = s.gemini_model;
+  $('#set-provider').value = s.default_provider;
+  $('#set-chunk').value = s.chunk_size;
+  $('#claude-status').textContent = s.anthropic_key_set?'Key stored ✓':'No key stored yet';
+  $('#gemini-status').textContent = s.gemini_key_set?'Key stored ✓':'No key stored yet';
+  if(currentUser && currentUser.is_admin && currentUser.invite_code){
+    const b=$('#invite-box'); b.style.display='';
+    b.innerHTML='Team invite code (share with colleagues to let them register): <b style="letter-spacing:2px">'+esc(currentUser.invite_code)+'</b>';
+  }
+  $('#settings-modal').classList.add('show');
+}
+function closeSettings(){ $('#settings-modal').classList.remove('show'); }
+async function saveSettings(){
+  await api('/api/settings',{method:'PUT',body:JSON.stringify({
+    anthropic_api_key:$('#set-anthropic').value.trim(),
+    gemini_api_key:$('#set-gemini').value.trim(),
+    claude_model:$('#set-claude-model').value.trim(),
+    gemini_model:$('#set-gemini-model').value.trim(),
+    default_provider:$('#set-provider').value,
+    chunk_size:$('#set-chunk').value})});
+  toast('Settings saved'); closeSettings();
+}
+async function testProvider(p){
+  toast('Testing '+p+'…');
+  try{ const r = await api('/api/test_provider?provider='+p); toast(p+' connection OK — reply: '+r.reply); }
+  catch(e){ toast(p+' test failed: '+e.message, true); }
+}
+$('#settings-modal').addEventListener('click',e=>{ if(e.target.id==='settings-modal') closeSettings(); });
+
+/* ---------------- Source imports ---------------- */
+function showSrc(btn,id){
+  ['src-sp','src-s3','src-url','src-folder'].forEach(x=>$('#'+x).style.display = x===id?'':'none');
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b===btn));
+}
+async function importSrc(kind, body){
+  const st=$('#import-status'); st.textContent='Connecting and importing… this can take a few minutes for large sets.';
+  try{
+    const res = await api(`/api/projects/${state.project.project.id}/import/${kind}`,{method:'POST',body:JSON.stringify(body)});
+    const ok = res.filter(x=>x.status==='parsed').length;
+    toast(`Imported ${res.length} file(s), ${ok} parsed successfully`);
+    openProject(state.project.project.id,'documents');
+  }catch(e){ st.textContent=''; toast(e.message,true); }
+}
+
+/* ---------------- Auth ---------------- */
+let currentUser = null;
+async function initAuth(){
+  try{
+    currentUser = await api('/api/auth/me');
+    drawUserBox(); showProjects();
+  }catch(e){ showLogin(); }
+}
+function drawUserBox(){
+  if(!currentUser) return;
+  $('#user-box').innerHTML = `<div style="color:#EDF1F7;font-size:13px">${esc(currentUser.name)}${currentUser.is_admin?' <span style="color:#B8935A">· admin</span>':''}</div>
+    <button style="color:#93A5BC;font-size:12px;padding:0;text-decoration:underline" onclick="signOut()">Sign out</button>`;
+}
+async function signOut(){ await api('/api/auth/logout',{method:'POST'}); currentUser=null; showLogin(); }
+async function showLogin(){
+  clearInterval(state.pollTimer);
+  $('#user-box').innerHTML='';
+  let hasUsers = true;
+  try{ hasUsers = (await api('/api/auth/bootstrap')).has_users; }catch(e){}
+  $('#main').innerHTML = `
+    <div style="max-width:430px;margin:60px auto">
+      <div class="page-title serif" style="text-align:center">Welcome to DelayLens</div>
+      <div class="page-sub" style="text-align:center">${hasUsers?'Sign in to your team workspace':'Set up the first (admin) account for your team'}</div>
+      <div class="card">
+        <div class="tabs" style="margin-bottom:14px">
+          <button id="t-login" class="${hasUsers?'active':''}" onclick="toggleAuthTab(true)" ${hasUsers?'':'style="display:none"'}>Sign in</button>
+          <button id="t-reg" class="${hasUsers?'':'active'}" onclick="toggleAuthTab(false)">${hasUsers?'Create account':'Create admin account'}</button>
+        </div>
+        <div id="pane-login" style="${hasUsers?'':'display:none'}">
+          <label>Email</label><input id="li-email" type="email">
+          <label>Password</label><input id="li-pass" type="password" onkeydown="if(event.key==='Enter')doLogin()">
+          <div class="mt"><button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">Sign in</button></div>
+        </div>
+        <div id="pane-reg" style="${hasUsers?'display:none':''}">
+          <label>Your name</label><input id="rg-name">
+          <label>Email</label><input id="rg-email" type="email">
+          <label>Password (min 8 characters)</label><input id="rg-pass" type="password">
+          ${hasUsers?'<label>Team invite code</label><input id="rg-code" placeholder="from your admin">':''}
+          <div class="mt"><button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doRegister(${hasUsers})">Create account</button></div>
+        </div>
+      </div>
+    </div>`;
+}
+function toggleAuthTab(login){
+  $('#pane-login').style.display=login?'':'none'; $('#pane-reg').style.display=login?'none':'';
+  $('#t-login')?.classList.toggle('active',login); $('#t-reg').classList.toggle('active',!login);
+}
+async function doLogin(){
+  try{
+    await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:$('#li-email').value,password:$('#li-pass').value})});
+    initAuth();
+  }catch(e){ toast(e.message,true); }
+}
+async function doRegister(needCode){
+  try{
+    const r = await api('/api/auth/register',{method:'POST',body:JSON.stringify({
+      name:$('#rg-name').value,email:$('#rg-email').value,password:$('#rg-pass').value,
+      invite_code:needCode?$('#rg-code').value:''})});
+    if(r.is_admin) toast('Admin account created. Find the team invite code in Settings.');
+    initAuth();
+  }catch(e){ toast(e.message,true); }
+}
+
+initAuth();
+</script>
+</body>
+</html>
